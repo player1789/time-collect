@@ -1,0 +1,16 @@
+services:
+  youkong:
+    build: .
+    container_name: youkong
+    restart: unless-stopped
+    ports:
+      - "4173:4173"
+    environment:
+      EVENT_YEAR: "2027"
+      MAX_PARTICIPANTS: "46"
+      DATABASE_PATH: "/data/youkong.sqlite"
+    volumes:
+      - youkong-data:/data
+
+volumes:
+  youkong-data:

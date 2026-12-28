@@ -1,0 +1,29 @@
+{
+  "name": "youkong",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "有空 — 一个把同学们的寒假空闲时间汇成连续山脊图的极简共享日历。",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node tests/server.test.js",
+    "test:ui": "node tests/ui-extra.mjs",
+    "test:e2e": "node tests/e2e.mjs",
+    "test:public": "node tests/public-smoke.mjs",
+    "test:public:anon": "node tests/public-anon-smoke.mjs",
+    "test:public:mobile": "node tests/public-mobile-smoke.mjs",
+    "test:all": "npm test && npm run test:ui && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@fontsource-variable/noto-sans-sc": "^5.2.8",
+    "@fontsource-variable/noto-serif-sc": "^5.2.8",
+    "@fontsource/dm-mono": "^5.2.6",
+    "@fontsource/instrument-serif": "^5.2.6",
+    "playwright-core": "^1.56.1",
+    "wrangler": "^4.177.0"
+  }
+}

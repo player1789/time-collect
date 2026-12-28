@@ -1,0 +1,41 @@
+name: Production smoke tests
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PUBLIC_URL: https://youkong-time-collect.player1789.workers.dev
+      EDGE_PATH: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install test dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Run cross-browser, anonymous and mobile production checks
+        run: |
+          mkdir -p artifacts
+          node tests/public-smoke.mjs
+          node tests/public-anon-smoke.mjs
+          node tests/public-mobile-smoke.mjs
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-smoke-screenshots
+          path: artifacts/
+          if-no-files-found: ignore

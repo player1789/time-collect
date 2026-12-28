@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f1eee5" />
+    <meta
+      name="description"
+      content="有空 —— 不用登录、不用密码。在日历上拖动圈出寒假里有空的日子，用三种把握程度，把大家的空闲汇成一张连续山脊图。"
+    />
+    <meta property="og:title" content="有空 · 把各自的有空，拼成共同的时间。" />
+    <meta property="og:description" content="圈出寒假里你有空的日子，看看哪一天大家最容易相聚。" />
+    <meta property="og:type" content="website" />
+    <title>有空 · 把各自的有空，拼成共同的时间</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./fonts/noto-serif-sc/wght.css" />
+    <link rel="stylesheet" href="./fonts/noto-sans-sc/wght.css" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./config.js"></script>
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#select">跳到圈选时间</a>
+
+    <header class="site-header" id="site-header">
+      <a class="brand" href="#top" aria-label="有空 · 回到顶部">
+        <span class="brand-glyph" aria-hidden="true"><i></i></span>
+        <span class="brand-word">有空</span>
+      </a>
+      <nav class="site-nav" aria-label="主要导航">
+        <a href="#select">圈选时间</a>
+        <a href="#insight">看见共识</a>
+      </nav>
+      <div class="header-meta">
+        <span class="connection" id="connection" data-state="connecting">
+          <i aria-hidden="true"></i>
+          <span id="connection-text">正在连接</span>
+        </span>
+        <span class="header-rule" aria-hidden="true"></span>
+        <span class="capacity">
+          <strong id="nav-count">0</strong>
+          <span>/ <span id="nav-total">46</span> 已加入</span>
+        </span>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="eyebrow hero-eyebrow">
+            <span>WINTER <span id="hero-year">2027</span></span>
+            <i aria-hidden="true"></i>
+            <span>JAN — FEB</span>
+          </p>
+          <h1 id="hero-title">
+            把各自的有空，<br />
+            拼成共同的时间<span class="title-period">。</span>
+          </h1>
+          <p class="hero-lead">
+            圈出你有空的那些天，标上几分把握。<br class="desktop-only" />
+            剩下的，交给曲线。
+          </p>
+          <div class="hero-actions">
+            <a class="button button--ink" id="hero-cta" href="#select">
+              <span id="hero-cta-label">圈出我的时间</span>
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M4 10h11M11 5.5 15.5 10 11 14.5" />
+              </svg>
+            </a>
+            <a class="text-link" href="#insight">
+              先看共识
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M3.5 3.5 12.5 12.5M6 12.5h6.5V6" />
+              </svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="orbit" id="orbit" aria-label="参与人数星盘">
+          <svg class="orbit-art" viewBox="0 0 640 640" aria-hidden="true">
+            <defs>
+              <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#f4b06b" stop-opacity=".44" />
+                <stop offset="46%" stop-color="#ef9a5f" stop-opacity=".16" />
+                <stop offset="100%" stop-color="#ef9a5f" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient id="sunFill" cx="37%" cy="32%" r="78%">
+                <stop offset="0%" stop-color="#fff8e4" />
+                <stop offset="34%" stop-color="#f8da9c" />
+                <stop offset="68%" stop-color="#efaa65" />
+                <stop offset="100%" stop-color="#d86743" />
+              </radialGradient>
+              <linearGradient id="orbitStroke" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#171812" stop-opacity=".44" />
+                <stop offset="50%" stop-color="#171812" stop-opacity=".08" />
+                <stop offset="100%" stop-color="#171812" stop-opacity=".3" />
+              </linearGradient>
+              <linearGradient id="cometTrail" gradientUnits="userSpaceOnUse" x1="320" y1="40" x2="150" y2="108">
+                <stop offset="0%" stop-color="#ef754d" stop-opacity=".82" />
+                <stop offset="42%" stop-color="#f2aa65" stop-opacity=".34" />
+                <stop offset="100%" stop-color="#f2aa65" stop-opacity="0" />
+              </linearGradient>
+              <clipPath id="sunClip"><circle cx="320" cy="320" r="164" /></clipPath>
+            </defs>
+
+            <circle cx="320" cy="320" r="290" fill="url(#sunGlow)" />
+            <circle cx="320" cy="320" r="284" fill="none" stroke="url(#orbitStroke)" stroke-width="1" />
+            <circle cx="320" cy="320" r="238" fill="none" stroke="#171812" stroke-opacity=".1" stroke-width="1" />
+            <circle cx="320" cy="320" r="205" fill="none" stroke="#171812" stroke-opacity=".08" stroke-width="1" stroke-dasharray="1 7" />
+            <circle class="orbit-pulse orbit-pulse--one" cx="320" cy="320" r="168" fill="none" stroke="#ee8e62" stroke-width="1.4" />
+            <circle class="orbit-pulse orbit-pulse--two" cx="320" cy="320" r="168" fill="none" stroke="#f1b76c" stroke-width="1.1" />
+
+            <g class="orbit-comet-track">
+              <path d="M320 40A280 280 0 0 0 149 100" fill="none" stroke="url(#cometTrail)" stroke-width="3.2" stroke-linecap="round" />
+              <circle class="orbit-comet" cx="320" cy="40" r="5.4" fill="#fff7e3" />
+            </g>
+
+            <g class="orbit-satellite-track">
+              <path d="M320 100A220 220 0 0 0 156 173" fill="none" stroke="#eeb96b" stroke-opacity=".34" stroke-width="2.4" stroke-linecap="round" />
+              <circle class="orbit-satellite" cx="320" cy="100" r="4.2" fill="#f0bd70" />
+            </g>
+
+            <g class="orbit-spin orbit-spin--slow">
+              <circle cx="320" cy="320" r="262" fill="none" stroke="#171812" stroke-opacity=".26" stroke-width="1" stroke-dasharray="1 9" />
+              <circle cx="320" cy="58" r="4" fill="#ef6b46" />
+              <circle cx="485" cy="100" r="2.5" fill="#171812" fill-opacity=".45" />
+              <circle cx="183" cy="588" r="2" fill="#171812" fill-opacity=".35" />
+            </g>
+
+            <g class="orbit-spin orbit-spin--reverse">
+              <circle cx="320" cy="320" r="220" fill="none" stroke="#171812" stroke-opacity=".23" stroke-width="1.25" stroke-dasharray="42 28 2 28" />
+              <circle cx="111" cy="217" r="5" fill="#e6bb63" stroke="#171812" stroke-opacity=".18" stroke-width="1" />
+              <path d="M320 80a240 240 0 0 1 207.8 120" fill="none" stroke="#171812" stroke-opacity=".18" stroke-width="1.2" />
+            </g>
+
+            <circle class="orbit-sun-halo" cx="320" cy="320" r="170" fill="url(#sunGlow)" opacity=".85" />
+            <circle class="orbit-sun-core" cx="320" cy="320" r="164" fill="url(#sunFill)" />
+            <g clip-path="url(#sunClip)">
+              <path class="orbit-veil orbit-veil--one" d="M130 379c76-64 150-82 250-33 65 31 111 26 170-18v190H130Z" fill="#fff6df" fill-opacity=".17" />
+              <path class="orbit-veil orbit-veil--two" d="M95 432c94-44 170-32 251 15 69 40 134 31 235-32v190H95Z" fill="#8b3927" fill-opacity=".11" />
+              <circle cx="256" cy="254" r="108" fill="#fff9e9" fill-opacity=".14" />
+            </g>
+            <circle cx="320" cy="320" r="164" fill="none" stroke="#fff9ea" stroke-opacity=".58" stroke-width="1.2" />
+          </svg>
+          <div class="orbit-center">
+            <span class="orbit-label">已加入</span>
+            <div class="orbit-number">
+              <strong id="orbit-count">0</strong>
+              <span>/ <span id="orbit-total">46</span></span>
+            </div>
+            <span class="orbit-sub">位同学</span>
+          </div>
+          <div class="orbit-caption">
+            <span>当前高峰</span>
+            <i aria-hidden="true"></i>
+            <strong id="orbit-best">等大家落笔</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section--select" id="select" aria-labelledby="select-title">
+        <div class="section-heading reveal">
+          <div class="section-index">
+            <span class="index-number">01</span>
+            <span>选择时间</span>
+          </div>
+          <div class="heading-row">
+            <h2 id="select-title">圈出你的时间</h2>
+            <p>只有整天，不用分上午下午。</p>
+          </div>
+        </div>
+
+        <div class="workbench reveal">
+          <div class="calendar-card">
+            <div class="calendar-toolbar">
+              <p class="drag-hint">
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <rect x="5.5" y="2.5" width="9" height="15" rx="4.5" />
+                  <path d="M10 2.5v6" />
+                </svg>
+                <span>按住拖动，可跨周跨月</span>
+              </p>
+              <button class="ghost-button" id="clear-selection" type="button" disabled title="清空我的全部选择">
+                <svg viewBox="0 0 18 18" aria-hidden="true">
+                  <path d="M4 5.5h10M7 5.5V4h4v1.5M5.5 5.5l.6 8h5.8l.6-8M7.8 8v3.2M10.2 8v3.2" />
+                </svg>
+                清空
+              </button>
+            </div>
+            <div class="mobile-brush-slot" id="mobile-brush-slot"></div>
+            <div class="months" id="months" aria-label="2027 年一月与二月日历"></div>
+          </div>
+
+          <aside class="control-card" id="control-card" aria-label="填写名字或匿名加入">
+            <div class="control-top">
+              <span class="mini-label">我的选择</span>
+              <div class="control-top-actions">
+                <span class="sr-only" id="member-name">同学</span>
+                <button
+                  class="icon-button icon-button--top"
+                  id="profile-button"
+                  type="button"
+                  aria-label="我的位置：修改名字或退出参与"
+                  title="修改名字或退出参与"
+                  hidden
+                >
+                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <circle cx="10" cy="6.5" r="3" />
+                    <path d="M4.2 16.2c.7-3 2.9-4.5 5.8-4.5s5.1 1.5 5.8 4.5" />
+                  </svg>
+                </button>
+                <button class="save-state" id="save-state" type="button" data-state="idle" disabled>
+                  <i aria-hidden="true"></i>
+                  <span id="save-text">等待加入</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="join-panel">
+              <h3 id="control-title">不登录，直接选。</h3>
+              <p class="control-lead">名字只是选填。不填也能匿名参与，之后随时可以补上。</p>
+              <form id="join-form" novalidate autocomplete="off">
+                <label class="sr-only" for="name-input">你的名字（选填）</label>
+                <div class="input-wrap">
+                  <input
+                    id="name-input"
+                    name="name"
+                    type="text"
+                    maxlength="16"
+                    autocomplete="nickname"
+                    placeholder="名字（选填）"
+                    aria-describedby="name-help name-error"
+                  />
+                  <span class="input-count" id="name-count" aria-hidden="true">0/16</span>
+                </div>
+                <p class="form-error" id="name-error" role="alert" hidden></p>
+                <button class="button button--coral button--wide" id="join-submit" type="submit">
+                  <span>开始选择</span>
+                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <path d="M4 10h11M11 5.5 15.5 10 11 14.5" />
+                  </svg>
+                </button>
+              </form>
+              <p class="form-note" id="name-help">
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <rect x="3" y="7" width="10" height="7" rx="2" />
+                  <path d="M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7" />
+                </svg>
+                匿名也可以 · 无需账号、密码或邀请码
+              </p>
+            </div>
+
+            <div id="member-panel" hidden>
+              <div id="member-brush-anchor"></div>
+              <div class="brush-section" aria-labelledby="brush-title">
+                <h4 id="brush-title">这一天可行的把握</h4>
+                <div class="brush-list" id="brush-list" role="radiogroup" aria-labelledby="brush-title">
+                  <button class="brush" type="button" role="radio" aria-checked="true" aria-label="确定有空" title="确定有空" data-level="1">
+                    <span class="brush-swatch brush-swatch--1" aria-hidden="true"><i></i></span>
+                    <strong>确定</strong>
+                  </button>
+                  <button class="brush" type="button" role="radio" aria-checked="false" aria-label="大概率有空" title="大概率有空" data-level="2">
+                    <span class="brush-swatch brush-swatch--2" aria-hidden="true"><i></i></span>
+                    <strong>大概率</strong>
+                  </button>
+                  <button class="brush" type="button" role="radio" aria-checked="false" aria-label="不太确定" title="不太确定" data-level="3">
+                    <span class="brush-swatch brush-swatch--3" aria-hidden="true"><i></i></span>
+                    <strong>不确定</strong>
+                  </button>
+                  <button class="brush brush--eraser" type="button" role="radio" aria-checked="false" aria-label="橡皮擦" title="橡皮擦" data-level="0">
+                    <span class="brush-swatch brush-swatch--eraser" aria-hidden="true">
+                      <svg viewBox="0 0 18 18"><path d="m3.2 10.3 6.9-6.9a1.6 1.6 0 0 1 2.3 0l2 2a1.6 1.6 0 0 1 0 2.3L8 14.2H5.2l-2-2a1.4 1.4 0 0 1 0-1.9ZM7 6.5l4.6 4.6M8 14.2h6.5" /></svg>
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="my-summary">
+                <span>已选 <strong><span id="my-days">0</span> 天</strong></span>
+                <button class="undo-link" id="undo-button" type="button" disabled>
+                  <svg viewBox="0 0 18 18" aria-hidden="true">
+                    <path d="M6.5 4.5 3 7.7l3.5 3.2M3.4 7.7h7a4 4 0 0 1 4 4v1.6" />
+                  </svg>
+                  撤销
+                </button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="section section--insight" id="insight" aria-labelledby="insight-title">
+        <div class="insight-shell reveal">
+          <div class="insight-top">
+            <div class="section-index section-index--light">
+              <span class="index-number">02</span>
+              <span>共识曲线</span>
+            </div>
+            <h2 id="insight-title" class="sr-only">共识曲线：每天有空的同学人数</h2>
+          </div>
+
+          <div class="insight-grid">
+            <div class="chart-column">
+              <div class="chart-legend" aria-label="图表图例">
+                <span class="chart-legend-item"><i class="legend-swatch legend-swatch--1"></i>确定</span>
+                <span class="chart-legend-item"><i class="legend-swatch legend-swatch--2"></i>大概率</span>
+                <span class="chart-legend-item"><i class="legend-swatch legend-swatch--3"></i>不确定</span>
+              </div>
+              <div
+                class="chart-stage"
+                id="chart-stage"
+                tabindex="0"
+                role="group"
+                aria-roledescription="可交互的连续面积图"
+                aria-label="按日期查看有空人数。左右方向键逐日切换，回车固定日期。"
+                aria-describedby="chart-help"
+              >
+                <svg class="chart-svg" id="chart-svg" aria-hidden="true" focusable="false"></svg>
+                <div class="chart-empty" id="chart-empty" hidden>
+                  <strong>第一笔落下，曲线就会生长。</strong>
+                  <button class="text-link text-link--light" id="empty-cta" type="button">去圈出我的时间 <span aria-hidden="true">↓</span></button>
+                </div>
+                <div class="chart-tip" id="chart-tip" role="status" hidden></div>
+              </div>
+              <p class="chart-help" id="chart-help">移动查看 · 点击固定 · ← → 逐日切换</p>
+            </div>
+
+            <aside class="chart-rail" aria-label="共识详情">
+              <div class="detail-panel" id="detail-panel" aria-live="polite" aria-atomic="true">
+                <div class="detail-top">
+                  <span>焦点日期</span>
+                  <span class="pin-state" id="detail-pin"></span>
+                </div>
+                <div class="detail-dayline">
+                  <strong id="detail-day">01.16</strong>
+                  <span class="weekday-pill" id="detail-weekday">周六</span>
+                </div>
+                <div class="detail-total">
+                  <strong id="detail-total">0</strong>
+                  <span>人<br />有空</span>
+                </div>
+                <div class="detail-composition" id="detail-composition" aria-hidden="true">
+                  <i class="detail-segment detail-segment--1" id="detail-bar-1"></i>
+                  <i class="detail-segment detail-segment--2" id="detail-bar-2"></i>
+                  <i class="detail-segment detail-segment--3" id="detail-bar-3"></i>
+                </div>
+                <div class="detail-breakdown" id="detail-breakdown"></div>
+              </div>
+
+              <div class="rail-days">
+                <span class="rail-label">最值得约的三天</span>
+                <div class="top-days-list" id="top-days-list"></div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <a class="brand brand--footer" href="#top" aria-label="有空 · 回到顶部">
+        <span class="brand-glyph" aria-hidden="true"><i></i></span>
+        <span class="brand-word">有空</span>
+      </a>
+      <p>不用登录，不用密码。只把时间对上。</p>
+      <a class="back-to-top" href="#top">回到顶部 <span aria-hidden="true">↑</span></a>
+    </footer>
+
+    <dialog class="profile-dialog" id="profile-dialog" aria-labelledby="profile-title">
+      <div class="dialog-inner">
+        <button class="dialog-close" id="dialog-close" type="button" aria-label="关闭">
+          <svg viewBox="0 0 18 18" aria-hidden="true"><path d="m4 4 10 10M14 4 4 14" /></svg>
+        </button>
+        <span class="mini-label mini-label--ink">我的位置</span>
+        <h2 id="profile-title">这是你的位置。</h2>
+        <p class="dialog-lead">改个称呼不会影响已经选好的时间。</p>
+        <form id="rename-form" novalidate>
+          <label for="rename-input">显示名字</label>
+          <div class="dialog-input-row">
+            <input id="rename-input" type="text" maxlength="16" autocomplete="off" required />
+            <button class="button button--ink" id="rename-save" type="submit">保存</button>
+          </div>
+          <p class="form-error form-error--ink" id="rename-error" role="alert" hidden></p>
+        </form>
+        <div class="dialog-danger">
+          <div>
+            <strong>要退出这次时间拼图吗？</strong>
+            <p>你的名字和所有已选日期都会被清空，无法恢复。</p>
+          </div>
+          <button class="danger-button" id="leave-button" type="button">退出并清空</button>
+        </div>
+      </div>
+    </dialog>
+
+    <canvas class="ambient-canvas" id="ambient-canvas" aria-hidden="true" popover="manual"></canvas>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="sr-only" id="live-announcer" role="status" aria-live="polite" aria-atomic="true"></div>
+    <noscript>
+      <div class="noscript">「有空」需要启用 JavaScript 才能拖动日历和查看实时共识。</div>
+    </noscript>
+  </body>
+</html>
