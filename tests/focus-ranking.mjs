@@ -36,21 +36,23 @@ async function join(name, availability) {
 
 try {
   // Jan 10 has the highest raw total (4) but every answer is "uncertain".
-  // Jan 11 and Jan 12 have 3 firm answers; Jan 14 has 1.
+  // Jan 11 and Jan 12 both have 3 counted answers, but Jan 12 (the later date)
+  // has 2 definite + 1 probable versus Jan 11's 1 definite + 2 probable.
+  // Under rule B the more definite day wins the tie even though it is later.
   await join("配平甲", {
     "2027-01-10": 3,
-    "2027-01-11": 1,
-    "2027-01-12": 2,
+    "2027-01-11": 2,
+    "2027-01-12": 1,
     "2027-01-14": 1,
   });
   await join("配平乙", { "2027-01-10": 3, "2027-01-11": 2, "2027-01-12": 1 });
-  await join("配平丙", { "2027-01-10": 3, "2027-01-11": 1, "2027-01-12": 3 });
-  await join("配平丁", { "2027-01-10": 3, "2027-01-12": 2 });
+  await join("配平丙", { "2027-01-10": 3, "2027-01-11": 1, "2027-01-12": 2 });
+  await join("配平丁", { "2027-01-10": 3, "2027-01-12": 3 });
   const before = await (await fetch(`${base}/api/state`)).json();
 
   const expected = [
-    ["1月11日", "3 人"],
     ["1月12日", "3 人"],
+    ["1月11日", "3 人"],
     ["1月14日", "1 人"],
   ];
 
@@ -83,13 +85,13 @@ try {
       detail3: document.querySelector('.breakdown-row[data-level="3"] .breakdown-count')?.textContent,
     }));
 
-    assert.deepEqual(result.top, expected, `${label}: top three uses certain + probable only`);
+    assert.deepEqual(result.top, expected, `${label}: rule B counts certain + probable, then more certain wins a tie`);
     assert.equal(result.top.some(([date]) => date === "1月10日"), false);
-    assert.equal(result.orbitBest, "1月11日 · 3 人", `${label}: hero recommendation`);
-    assert.equal(result.detailDay, "01.11", `${label}: default focus follows the recommendation`);
+    assert.equal(result.orbitBest, "1月12日 · 3 人", `${label}: hero recommendation`);
+    assert.equal(result.detailDay, "01.12", `${label}: default focus follows the recommendation`);
     assert.equal(result.detailPin, "最值得约", `${label}: recommendation marker`);
     assert.equal(result.detailTotal, "3", `${label}: full daily total remains visible`);
-    assert.equal(result.detail3, "0");
+    assert.equal(result.detail3, "1");
     assert.deepEqual(issues, [], `${label}: browser errors`);
     console.log(`${label} ranking:`, JSON.stringify(result));
 
@@ -117,8 +119,8 @@ try {
     assert.equal(excluded.bar2, "0%");
     assert.equal(excluded.chartEmpty, true, `${label}: chart is not empty because other days are available`);
 
-    // The second recommendation has three counted picks and one uncertain pick.
-    await page.locator(".top-day").nth(1).click();
+    // The top recommendation has three counted picks and one uncertain pick.
+    await page.locator(".top-day").first().click();
     await page.waitForFunction(() => document.querySelector("#detail-day")?.textContent === "01.12");
     const mixed = await page.evaluate(() => ({
       total: document.querySelector("#detail-total")?.textContent,

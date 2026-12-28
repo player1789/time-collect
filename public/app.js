@@ -1280,7 +1280,9 @@ function buildChartTarget() {
   const ranked = app.dates
     .map((_, index) => index)
     .filter((index) => totals[index] > 0)
-    .sort((a, b) => totals[b] - totals[a] || a - b);
+    // B: most available people first; on a tie prefer more definite answers;
+    // only if still tied prefer the earlier date.
+    .sort((a, b) => totals[b] - totals[a] || counts[1][b] - counts[1][a] || a - b);
   const maxTotal = totals.reduce((maximum, value) => Math.max(maximum, value), 0);
   const axis = niceAxis(maxTotal);
   const totalSelections = totals.reduce((sum, value) => sum + value, 0);
