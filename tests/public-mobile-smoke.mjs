@@ -69,13 +69,44 @@ try {
     heading: document.querySelector("#brush-title")?.textContent,
   }));
   assert.equal(initial.scrollWidth <= initial.viewport, true, "no horizontal overflow on mobile");
-  assert.equal(initial.ambientDisplay, "none", "desktop cursor FX is off on touch");
-  assert.equal(initial.ambientPopover, false);
+  assert.equal(initial.ambientDisplay, "block", "touch tap FX layer is enabled on phones");
+  assert.equal(initial.ambientPopover, true, "touch FX canvas uses top layer");
   assert.equal(initial.brushParent, "mobile-brush-slot", "brush picker sits above the mobile calendar");
   assert.equal(initial.brushVisible, true, "brush picker is usable before a name is entered");
   assert.equal(initial.brushLabels.every((label) => !label.clipped), true);
   assert.equal(initial.heading, "这一天可行的把握");
   console.log("mobile initial layout:", JSON.stringify(initial));
+
+  // A real touch tap produces the mobile-only sparkle ripple, without a mouse
+  // cursor trail. Sample the transparent FX canvas near the tap point.
+  await page.touchscreen.tap(195, 430);
+  await page.waitForTimeout(180);
+  const touchFx = await page.evaluate(() => {
+    const canvas = document.querySelector("#ambient-canvas");
+    const ctx = canvas.getContext("2d");
+    const ratio = canvas.width / canvas.clientWidth;
+    const x = Math.round(195 * ratio);
+    const y = Math.round(430 * ratio);
+    const radius = Math.round(110 * ratio);
+    const data = ctx.getImageData(
+      Math.max(0, x - radius),
+      Math.max(0, y - radius),
+      radius * 2,
+      radius * 2,
+    ).data;
+    let painted = 0;
+    let maxAlpha = 0;
+    for (let index = 3; index < data.length; index += 4) {
+      if (data[index] > 0) painted += 1;
+      if (data[index] > maxAlpha) maxAlpha = data[index];
+    }
+    return { painted, maxAlpha, popover: canvas.matches(":popover-open") };
+  });
+  assert.equal(touchFx.popover, true);
+  assert.ok(touchFx.painted > 500, "touch tap paints a visible ripple on the canvas");
+  assert.ok(touchFx.maxAlpha > 20, "touch ripple is visible without being opaque");
+  console.log("mobile touch FX:", JSON.stringify(touchFx));
+  await page.waitForTimeout(900);
 
   // Tap a date without entering a name → anonymous participant, saved.
   const target = "2027-01-27";

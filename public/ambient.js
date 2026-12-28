@@ -16,8 +16,10 @@ const PALETTE = {
 };
 
 const TAU = Math.PI * 2;
-const TRAIL_LIFETIME = 300;
-const MAX_TRAIL_POINTS = 26;
+const TRAIL_LIFETIME = 160;
+const MAX_TRAIL_POINTS = 16;
+const MOUSE_RIPPLE_DURATION = 960;
+const TOUCH_RIPPLE_DURATION = 780;
 
 function mixChannel(left, right, amount) {
   return left + (right - left) * amount;
@@ -35,6 +37,7 @@ export function initAmbientCursor() {
   if (!ctx) return;
 
   const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
+  const coarsePointer = window.matchMedia("(any-pointer: coarse)");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const state = {
     enabled: false,
@@ -54,6 +57,7 @@ export function initAmbientCursor() {
     height: window.innerHeight,
     points: [],
     ripples: [],
+    touchTap: null,
     raf: 0,
     lastFrame: 0,
   };
@@ -86,20 +90,32 @@ export function initAmbientCursor() {
     return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`;
   }
 
-  function smoothPath(points) {
-    if (points.length === 0) return;
-    ctx.beginPath();
-    ctx.moveTo(points[0].x, points[0].y);
-    if (points.length === 1) return;
-    for (let index = 1; index < points.length - 1; index += 1) {
-      const current = points[index];
-      const next = points[index + 1];
-      const midX = (current.x + next.x) / 2;
-      const midY = (current.y + next.y) / 2;
-      ctx.quadraticCurveTo(current.x, current.y, midX, midY);
+  function traceTaperedRibbon(points, widthAt) {
+    const left = [];
+    const right = [];
+    const lastIndex = points.length - 1;
+    for (let index = 0; index < points.length; index += 1) {
+      const point = points[index];
+      const previous = points[Math.max(0, index - 1)];
+      const next = points[Math.min(lastIndex, index + 1)];
+      let dx = next.x - previous.x;
+      let dy = next.y - previous.y;
+      const length = Math.hypot(dx, dy) || 1;
+      dx /= length;
+      dy /= length;
+      const half = Math.max(0, widthAt(lastIndex === 0 ? 1 : index / lastIndex)) / 2;
+      left.push({ x: point.x - dy * half, y: point.y + dx * half });
+      right.push({ x: point.x + dy * half, y: point.y - dx * half });
     }
-    const last = points[points.length - 1];
-    ctx.quadraticCurveTo(last.x, last.y, last.x, last.y);
+    ctx.beginPath();
+    ctx.moveTo(left[0].x, left[0].y);
+    for (let index = 1; index < left.length; index += 1) {
+      ctx.lineTo(left[index].x, left[index].y);
+    }
+    for (let index = right.length - 1; index >= 0; index -= 1) {
+      ctx.lineTo(right[index].x, right[index].y);
+    }
+    ctx.closePath();
   }
 
   function drawTrail(now) {
@@ -113,55 +129,49 @@ export function initAmbientCursor() {
     }
     if (points.length < 2) return;
 
-    // Soft outer glow: a slow, wide stroke under the tapered ribbon.
+    const first = points[0];
+    const last = points[points.length - 1];
+    const alpha = state.idleAlpha;
+
+    // Soft halo, shaped with the same taper so it never forms a blunt cap at
+    // the oldest end of the trail.
     ctx.save();
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    smoothPath(points);
-    ctx.strokeStyle = themedColor("accent", 0.24 * state.idleAlpha);
-    ctx.lineWidth = 10;
-    ctx.shadowColor = themedColor("accent", 0.55);
-    ctx.shadowBlur = 16;
-    ctx.stroke();
+    ctx.fillStyle = themedColor("accent", 0.2 * alpha);
+    ctx.shadowColor = themedColor("accent", 0.52);
+    ctx.shadowBlur = 14;
+    traceTaperedRibbon(points, (progress) => 13.5 * Math.pow(progress, 1.5));
+    ctx.fill();
     ctx.restore();
 
-    // Tapered comet body: oldest → newest, ever brighter and thicker.
+    // Comet body: a single filled ribbon that narrows smoothly to zero at the
+    // tail tip, instead of a constant-width stroke with a rounded end.
+    const bodyGradient = ctx.createLinearGradient(first.x, first.y, last.x, last.y);
+    bodyGradient.addColorStop(0, themedColor("tailOld", 0));
+    bodyGradient.addColorStop(0.16, themedColor("tailOld", 0.34 * alpha));
+    bodyGradient.addColorStop(0.54, themedColor("tailNew", 0.64 * alpha));
+    bodyGradient.addColorStop(1, themedColor("bright", 0.9 * alpha));
     ctx.save();
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    for (let index = 0; index < points.length - 1; index += 1) {
-      const start = points[index];
-      const end = points[index + 1];
-      const age = Math.max(0, 1 - (now - end.t) / TRAIL_LIFETIME);
-      const progress = (index + 1) / (points.length - 1);
-      const fade = Math.min(age, 0.15 + progress);
-      const width = 0.4 + 6.4 * Math.pow(progress, 1.7);
-      ctx.beginPath();
-      ctx.moveTo(start.x, start.y);
-      ctx.lineTo(end.x, end.y);
-      ctx.lineCap = "round";
-      ctx.lineWidth = width;
-      ctx.strokeStyle = themedColor(
-        progress < 0.45 ? "tailOld" : "tailNew",
-        (0.07 + 0.54 * Math.pow(progress, 1.7)) * fade * state.idleAlpha,
-      );
-      ctx.stroke();
-    }
+    traceTaperedRibbon(points, (progress) => 7.4 * Math.pow(progress, 1.55));
+    ctx.fillStyle = bodyGradient;
+    ctx.fill();
     ctx.restore();
 
-    // A fine, bright filament along the final third gives the tail a liquid edge.
-    const coreStart = Math.max(0, points.length - 10);
-    const corePoints = points.slice(coreStart);
+    // Fine inner filament along the newest part, also needle-shaped at its old
+    // end rather than a rounded stroke.
+    const corePoints = points.slice(Math.max(0, points.length - 9));
     if (corePoints.length > 1) {
+      const coreFirst = corePoints[0];
+      const coreLast = corePoints[corePoints.length - 1];
+      const coreGradient = ctx.createLinearGradient(coreFirst.x, coreFirst.y, coreLast.x, coreLast.y);
+      coreGradient.addColorStop(0, themedColor("bright", 0));
+      coreGradient.addColorStop(0.4, themedColor("bright", 0.58 * alpha));
+      coreGradient.addColorStop(1, themedColor("bright", 0.92 * alpha));
       ctx.save();
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      smoothPath(corePoints);
-      ctx.strokeStyle = themedColor("bright", 0.88 * state.idleAlpha);
-      ctx.lineWidth = 1.5;
-      ctx.shadowColor = themedColor("bright", 0.65);
-      ctx.shadowBlur = 8;
-      ctx.stroke();
+      traceTaperedRibbon(corePoints, (progress) => 1.55 * Math.pow(progress, 0.85));
+      ctx.fillStyle = coreGradient;
+      ctx.shadowColor = themedColor("bright", 0.62);
+      ctx.shadowBlur = 7;
+      ctx.fill();
       ctx.restore();
     }
   }
@@ -229,15 +239,16 @@ export function initAmbientCursor() {
       const eased = 1 - Math.pow(1 - Math.min(1, progress), 3);
       const fade = Math.pow(1 - Math.min(1, progress), 1.35);
       const theme = ripple.theme;
-      const radius = 13 + 47 * eased;
+      const touch = ripple.touch === true;
+      const radius = (touch ? 10 : 13) + (touch ? 42 : 47) * eased;
 
       ctx.save();
       ctx.translate(ripple.x, ripple.y);
 
       // Halo.
       const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, radius * 1.5);
-      halo.addColorStop(0, themeColorFor(theme, "accent", 0.15 * fade));
-      halo.addColorStop(0.42, themeColorFor(theme, "accent", 0.07 * fade));
+      halo.addColorStop(0, themeColorFor(theme, "accent", (touch ? 0.22 : 0.15) * fade));
+      halo.addColorStop(0.42, themeColorFor(theme, "accent", (touch ? 0.1 : 0.07) * fade));
       halo.addColorStop(1, themeColorFor(theme, "accent", 0));
       ctx.fillStyle = halo;
       ctx.beginPath();
@@ -248,7 +259,7 @@ export function initAmbientCursor() {
       ctx.globalAlpha = 1;
       ctx.strokeStyle = themeColorFor(theme, "main", 0.2 * fade);
       ctx.lineWidth = 1;
-      const beam = radius * 1.72;
+      const beam = radius * (touch ? 1.45 : 1.72);
       ctx.beginPath();
       ctx.moveTo(-beam, 0);
       ctx.lineTo(beam, 0);
@@ -257,7 +268,7 @@ export function initAmbientCursor() {
       ctx.stroke();
 
       // Reticle ring and an inner echo.
-      ctx.strokeStyle = themeColorFor(theme, "main", 0.58 * fade);
+      ctx.strokeStyle = themeColorFor(theme, "main", (touch ? 0.68 : 0.58) * fade);
       ctx.lineWidth = 1.1;
       ctx.beginPath();
       ctx.arc(0, 0, radius, 0, TAU);
@@ -269,14 +280,14 @@ export function initAmbientCursor() {
       ctx.stroke();
 
       // Compass ticks around the ring, like an observatory dial.
-      const tickCount = 40;
+      const tickCount = touch ? 28 : 40;
       const tickRotation = progress * 0.34;
       ctx.strokeStyle = themeColorFor(theme, "main", 0.62 * fade);
       ctx.lineWidth = 1;
       ctx.lineCap = "round";
       for (let index = 0; index < tickCount; index += 1) {
         const angle = (index / tickCount) * TAU + tickRotation;
-        const major = index % 5 === 0;
+        const major = index % (touch ? 4 : 5) === 0;
         const inner = radius + 3.5;
         const outer = inner + (major ? 8.5 : 4.3) * (0.6 + 0.4 * eased);
         ctx.beginPath();
@@ -307,7 +318,7 @@ export function initAmbientCursor() {
       const sparkFade = Math.pow(1 - Math.min(1, progress * 2.2), 2);
       if (sparkFade > 0.01) {
         ctx.fillStyle = themeColorFor(theme, "main", 0.95 * sparkFade);
-        const spark = 3.4 + 3.8 * eased;
+        const spark = (touch ? 3 : 3.4) + (touch ? 3.1 : 3.8) * eased;
         ctx.beginPath();
         ctx.moveTo(0, -spark);
         ctx.quadraticCurveTo(0.8, -0.8, spark, 0);
@@ -380,7 +391,9 @@ export function initAmbientCursor() {
   }
 
   function syncEnabled() {
-    const shouldEnable = finePointer.matches && !reduceMotion.matches;
+    const shouldEnable =
+      !reduceMotion.matches &&
+      (finePointer.matches || coarsePointer.matches || navigator.maxTouchPoints > 0);
     if (shouldEnable === state.enabled) return;
     state.enabled = shouldEnable;
     document.body.classList.toggle("has-ambient-cursor", shouldEnable);
@@ -408,6 +421,7 @@ export function initAmbientCursor() {
       state.visible = false;
       state.points = [];
       state.ripples = [];
+      state.touchTap = null;
       state.idleAlpha = 0;
       ctx.clearRect(0, 0, state.width, state.height);
     }
@@ -431,26 +445,62 @@ export function initAmbientCursor() {
   }
 
   function onPointerDown(event) {
-    if (!state.enabled || event.pointerType !== "mouse" || event.button !== 0) return;
+    if (!state.enabled) return;
+    if (event.pointerType === "touch" || event.pointerType === "pen") {
+      if (event.isPrimary) {
+        state.touchTap = {
+          pointerId: event.pointerId,
+          x: event.clientX,
+          y: event.clientY,
+          start: performance.now(),
+        };
+      }
+      return;
+    }
+    if (event.pointerType !== "mouse" || event.button !== 0) return;
+    const now = performance.now();
     state.ripples.push({
       x: event.clientX,
       y: event.clientY,
-      start: performance.now(),
-      duration: 960,
+      start: now,
+      duration: MOUSE_RIPPLE_DURATION,
       theme: themeAt(event.clientX, event.clientY),
+      touch: false,
     });
-    if (state.ripples.length > 8) state.ripples.shift();
     // Make sure the reticle springs back to the exact pointer position for a
     // crisp answer to the click, then resumes its soft trailing motion.
     state.targetX = event.clientX;
     state.targetY = event.clientY;
-    state.lastMove = performance.now();
+    state.lastMove = now;
+    ensureRaf();
+  }
+
+  function onPointerUp(event) {
+    const tap = state.touchTap;
+    if (!tap || tap.pointerId !== event.pointerId) return;
+    state.touchTap = null;
+    if (event.type !== "pointerup") return;
+    const now = performance.now();
+    const moved = Math.hypot(event.clientX - tap.x, event.clientY - tap.y);
+    // A swipe or a calendar drag is not a tap. Only short, still touches get
+    // the mobile sparkle ripple so scrolling and range selection stay clean.
+    if (now - tap.start > 520 || moved > 18) return;
+    state.ripples.push({
+      x: event.clientX,
+      y: event.clientY,
+      start: now,
+      duration: TOUCH_RIPPLE_DURATION,
+      theme: themeAt(event.clientX, event.clientY),
+      touch: true,
+    });
+    if (state.ripples.length > 8) state.ripples.shift();
     ensureRaf();
   }
 
   function hideCursor() {
     state.visible = false;
     state.points = [];
+    state.touchTap = null;
   }
 
   function raiseAmbientLayer() {
@@ -471,17 +521,21 @@ export function initAmbientCursor() {
 
   document.addEventListener("pointermove", onPointerMove, { passive: true });
   document.addEventListener("pointerdown", onPointerDown, { capture: true, passive: true });
+  document.addEventListener("pointerup", onPointerUp, { capture: true, passive: true });
+  document.addEventListener("pointercancel", onPointerUp, { capture: true, passive: true });
   window.addEventListener("youkong:ambient-raise", raiseAmbientLayer);
   document.documentElement.addEventListener("mouseleave", hideCursor);
   window.addEventListener("blur", hideCursor);
   window.addEventListener("scroll", () => {
     state.points = [];
+    state.touchTap = null;
   }, { passive: true });
   window.addEventListener("resize", () => {
     sizeCanvas();
     state.points = [];
   }, { passive: true });
   finePointer.addEventListener?.("change", syncEnabled);
+  coarsePointer.addEventListener?.("change", syncEnabled);
   reduceMotion.addEventListener?.("change", syncEnabled);
 
   syncEnabled();

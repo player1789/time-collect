@@ -19,6 +19,7 @@
     "test:public": "node tests/public-smoke.mjs",
     "test:public:anon": "node tests/public-anon-smoke.mjs",
     "test:public:mobile": "node tests/public-mobile-smoke.mjs",
+    "test:ambient": "node tests/ambient-smoke.mjs",
     "test:all": "npm test && npm run test:ui && npm run test:e2e"
   },
   "devDependencies": {
