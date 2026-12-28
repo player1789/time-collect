@@ -1,8 +1,8 @@
 name: Production smoke tests
 
 on:
-  push:
-    branches: [main]
+  # Manual only: these browser checks add and remove temporary test members in
+  # the live D1 database, so a code push must never touch real participants.
   workflow_dispatch:
 
 permissions:

@@ -2471,6 +2471,10 @@ body.is-painting .day:hover {
   line-height: 1.5;
 }
 
+.breakdown-row[data-level="3"] {
+  opacity: 0.58;
+}
+
 .breakdown-names {
   grid-column: 2 / -1;
   overflow: hidden;
@@ -4051,6 +4055,13 @@ body.is-painting .day:hover {
   font-size: 9.5px;
   letter-spacing: 0.1em;
   line-height: 1.5;
+}
+
+.rail-label small {
+  margin-left: 5px;
+  color: rgba(244, 239, 227, 0.3);
+  font-size: 8px;
+  letter-spacing: 0.02em;
 }
 
 .rail-days .top-days-list {

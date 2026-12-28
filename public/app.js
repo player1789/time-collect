@@ -1215,9 +1215,11 @@ function niceAxis(maxValue) {
 
 /**
  * Build the continuous stacked model.
+ * "Available" means certain + probable. An uncertain answer is stored and
+ * shown in the breakdown, but is never added to any total, chart value, focus
+ * date or recommendation ranking.
  * The total follows a shape-preserving PCHIP curve, so its maxima are always
- * data points and never overshoot. The three confidence ribbons split that
- * total by interpolated shares, keeping every boundary exact at each date.
+ * data points and never overshoot.
  */
 function buildChartTarget() {
   const n = app.dates.length;
@@ -1231,7 +1233,7 @@ function buildChartTarget() {
   }
   const totals = new Array(n).fill(0);
   for (let index = 0; index < n; index += 1) {
-    totals[index] = counts[1][index] + counts[2][index] + counts[3][index];
+    totals[index] = counts[1][index] + counts[2][index];
   }
   const slopes = pchipSlopes(totals);
   const sampleCount = app.chart.sampleCount || app.sampleIndices.length;
@@ -1246,7 +1248,7 @@ function buildChartTarget() {
     if (total <= 0) return { high: 0, highMid: 0 };
     return {
       high: counts[1][index] / total,
-      highMid: (counts[1][index] + counts[2][index]) / total,
+      highMid: 1,
     };
   };
 
@@ -1550,7 +1552,9 @@ function updatePeakMarker(values, axis) {
     return;
   }
   const sampleIndex = target.peakIndex * SAMPLE_STEPS;
-  const value = values.top?.[sampleIndex] ?? 0;
+  // The "most worth meeting" marker sits on top of the certain + probable
+  // band; the separate uncertain cap above it never lifts this recommendation.
+  const value = values.middle?.[sampleIndex] ?? 0;
   if (value <= 0.02) {
     refs.peak.setAttribute("visibility", "hidden");
     return;
@@ -1711,7 +1715,7 @@ function updateChartMeta(target) {
   if (target.ranked.length === 0) {
     const empty = document.createElement("span");
     empty.className = "top-days-empty";
-    empty.textContent = "还没有日期被标记，高峰会在这里出现。";
+    empty.textContent = "还没有确定或大概率的日期，最值得约的日子会在这里出现。";
     els.topDaysList.append(empty);
   } else {
     target.ranked.slice(0, 3).forEach((index, rank) => {
@@ -1722,7 +1726,7 @@ function updateChartMeta(target) {
       button.dataset.index = String(index);
       button.setAttribute(
         "aria-label",
-        `共识第 ${rank + 1} 名，${dateLabel(date)}，${target.totals[index]} 人有空`,
+        `最值得约第 ${rank + 1} 名，${dateLabel(date)}，${target.totals[index]} 人确定或大概率有空`,
       );
       const rankSpan = document.createElement("span");
       rankSpan.className = "top-day-rank";
@@ -1759,7 +1763,8 @@ function updateDetail(index) {
   els.detailWeekday.textContent = date.weekday;
   els.detailTotal.textContent = String(total);
   for (const level of [1, 2, 3]) {
-    els.detailBars[level].style.width = total > 0 ? `${(counts[level] / total) * 100}%` : "0%";
+    els.detailBars[level].style.width =
+      level === 3 || total <= 0 ? "0%" : `${(counts[level] / total) * 100}%`;
   }
 
   els.detailBreakdown.replaceChildren();
@@ -1767,13 +1772,16 @@ function updateDetail(index) {
     const row = document.createElement("div");
     row.className = "breakdown-row";
     row.dataset.level = String(level);
-    row.setAttribute("aria-label", `${LEVELS[level].label} ${counts[level]} 人`);
+    row.setAttribute(
+      "aria-label",
+      `${LEVELS[level].label} ${counts[level]} 人${level === 3 ? "，不计入有空人数" : ""}`,
+    );
     const mark = document.createElement("i");
     mark.className = `breakdown-mark breakdown-mark--${level}`;
     mark.setAttribute("aria-hidden", "true");
     const label = document.createElement("span");
     label.className = "breakdown-label";
-    label.textContent = LEVELS[level].label;
+    label.textContent = level === 3 ? `${LEVELS[level].label}（不计入）` : LEVELS[level].label;
     const count = document.createElement("strong");
     count.className = "breakdown-count";
     count.textContent = String(counts[level]);
@@ -1789,7 +1797,7 @@ function updateDetail(index) {
     [1, 2, 3]
       .map(
         (level) =>
-          `<span class="tip-level"><i class="tip-dot tip-dot--${level}"></i>${LEVELS[level].short} ${counts[level]}</span>`,
+          `<span class="tip-level"><i class="tip-dot tip-dot--${level}"></i>${LEVELS[level].short} ${counts[level]}${level === 3 ? "（不计入）" : ""}</span>`,
       )
       .join(""),
     "</div>",
@@ -1800,7 +1808,7 @@ function updatePinState(index) {
   let label = "";
   if (app.pinnedIndex === index) label = "已固定 · 再点取消";
   else if (app.hoverIndex === index) label = "悬停预览";
-  else if (app.chart.target?.peakIndex === index) label = "当前高峰";
+  else if (app.chart.target?.peakIndex === index) label = "最值得约";
   els.detailPin.textContent = label;
   els.detailPin.classList.toggle("is-on", Boolean(label));
 }
@@ -1943,11 +1951,11 @@ function updatePresence() {
   }
   const topSummary =
     topIndex !== undefined
-      ? `当前最高是 ${dateLabel(app.dates[topIndex])}，${target.totals[topIndex]} 人有空。`
-      : "目前还没有人选择日期。";
+      ? `最值得约的是 ${dateLabel(app.dates[topIndex])}，${target.totals[topIndex]} 人确定或大概率有空。`
+      : "目前还没有确定或大概率的日期。";
   els.chartStage.setAttribute(
     "aria-label",
-    `按日期查看有空人数。${topSummary}左右方向键逐日切换，回车固定日期。`,
+    `按日期查看有空人数。${topSummary}不确定不计入有空人数。左右方向键逐日切换，回车固定日期。`,
   );
 }
 

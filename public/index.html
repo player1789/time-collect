@@ -151,7 +151,7 @@
             <span class="orbit-sub">位同学</span>
           </div>
           <div class="orbit-caption">
-            <span>当前高峰</span>
+            <span>最值得约</span>
             <i aria-hidden="true"></i>
             <strong id="orbit-best">等大家落笔</strong>
           </div>
@@ -296,7 +296,7 @@
               <span class="index-number">02</span>
               <span>共识曲线</span>
             </div>
-            <h2 id="insight-title" class="sr-only">共识曲线：每天有空的同学人数</h2>
+            <h2 id="insight-title" class="sr-only">共识曲线：每天确定或大概率有空的同学人数，不确定不计入</h2>
           </div>
 
           <div class="insight-grid">
@@ -304,7 +304,7 @@
               <div class="chart-legend" aria-label="图表图例">
                 <span class="chart-legend-item"><i class="legend-swatch legend-swatch--1"></i>确定</span>
                 <span class="chart-legend-item"><i class="legend-swatch legend-swatch--2"></i>大概率</span>
-                <span class="chart-legend-item"><i class="legend-swatch legend-swatch--3"></i>不确定</span>
+                <span class="chart-legend-item"><i class="legend-swatch legend-swatch--3"></i>不确定（不计入）</span>
               </div>
               <div
                 class="chart-stage"
@@ -312,7 +312,7 @@
                 tabindex="0"
                 role="group"
                 aria-roledescription="可交互的连续面积图"
-                aria-label="按日期查看有空人数。左右方向键逐日切换，回车固定日期。"
+                aria-label="按日期查看确定或大概率有空的人数，不确定不计入。左右方向键逐日切换，回车固定日期。"
                 aria-describedby="chart-help"
               >
                 <svg class="chart-svg" id="chart-svg" aria-hidden="true" focusable="false"></svg>
@@ -348,7 +348,7 @@
               </div>
 
               <div class="rail-days">
-                <span class="rail-label">最值得约的三天</span>
+                <span class="rail-label">最值得约的三天 <small>按确定 + 大概率</small></span>
                 <div class="top-days-list" id="top-days-list"></div>
               </div>
             </aside>

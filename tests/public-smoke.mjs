@@ -85,9 +85,14 @@ try {
       allDays.push(`2027-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`);
     }
   }
+  // Only certain + probable answers count as available. An "uncertain" mark
+  // must never lift the daily total or the recommendation ranking.
   const baselineTotals = allDays.map(
     (date) =>
-      baseline.participants.filter((participant) => participant.availability?.[date]).length,
+      baseline.participants.filter((participant) => {
+        const level = Number(participant.availability?.[date]);
+        return level === 1 || level === 2;
+      }).length,
   );
   const minimum = Math.min(...baselineTotals);
   const targetIndex = baselineTotals.indexOf(minimum);

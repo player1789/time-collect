@@ -16,11 +16,12 @@
     "test": "node tests/server.test.js",
     "test:ui": "node tests/ui-extra.mjs",
     "test:e2e": "node tests/e2e.mjs",
+    "test:ranking": "node tests/focus-ranking.mjs",
     "test:public": "node tests/public-smoke.mjs",
     "test:public:anon": "node tests/public-anon-smoke.mjs",
     "test:public:mobile": "node tests/public-mobile-smoke.mjs",
     "test:ambient": "node tests/ambient-smoke.mjs",
-    "test:all": "npm test && npm run test:ui && npm run test:e2e"
+    "test:all": "npm test && npm run test:ui && npm run test:e2e && npm run test:ranking"
   },
   "devDependencies": {
     "@fontsource-variable/noto-sans-sc": "^5.2.8",

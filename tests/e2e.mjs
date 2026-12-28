@@ -457,10 +457,16 @@ try {
   await scrollToSection(finalA, "#insight", 74);
   await finalA.waitForTimeout(500);
   const axisLabels = await finalA.locator(".chart-y-label").allTextContents();
-  assert.equal(axisLabels.at(-1), "50", "the axis should grow to 50 when 46 people participate");
+  assert.equal(axisLabels.at(-1), "45", "the axis should fit 44 counted people at peak");
   assert.equal(await finalA.locator(".chart-y-label").first().textContent(), "0");
-  assert.match(await finalA.locator("#orbit-best").textContent(), /1月16日 · 46 人/);
+  assert.match(await finalA.locator("#orbit-best").textContent(), /1月16日 · 44 人/);
   assert.equal(await finalA.locator(".top-day").count(), 3);
+  assert.deepEqual(await finalA.locator(".top-day").allTextContents(), [
+    "011月16日44 人",
+    "021月15日30 人",
+    "031月17日28 人",
+  ]);
+  assert.equal(await finalA.locator("#detail-pin").textContent(), "最值得约");
   assert.equal(
     await finalA.evaluate(() => {
       const stage = document.querySelector("#chart-stage");
@@ -476,13 +482,14 @@ try {
   await finalA.mouse.move(finalPlotX(15), finalStageBox.y + finalStageBox.height * 0.45);
   await finalA.waitForTimeout(240);
   assert.equal(await finalA.locator("#detail-day").textContent(), "01.16");
-  assert.equal(await finalA.locator("#detail-total").textContent(), "46");
+  assert.equal(await finalA.locator("#detail-total").textContent(), "44");
   assert.match(await finalA.locator("#chart-tip").textContent(), /1月16日/);
   await finalA.screenshot({ path: path.join(artifacts, "desktop-insight-hover.png") });
   results.fullCapacity = {
     participants: 46,
     peak: "2027-01-16",
-    peakCount: 46,
+    peakCount: 44,
+    rawSelectionsOnPeak: 46,
     yAxisMax: axisLabels.at(-1),
     topDays: await finalA.locator(".top-day").allTextContents(),
   };
@@ -533,7 +540,7 @@ try {
   await finalM.screenshot({ path: path.join(artifacts, "mobile-select.png") });
   await scrollToSection(finalM, "#insight", 56);
   await finalM.waitForTimeout(500);
-  assert.equal(await finalM.locator(".chart-y-label").last().textContent(), "50");
+  assert.equal(await finalM.locator(".chart-y-label").last().textContent(), "45");
   await finalM.screenshot({ path: path.join(artifacts, "mobile-insight.png") });
 
   assert.deepEqual(browserIssues, [], `browser issues found: ${browserIssues.join("\n")}`);
