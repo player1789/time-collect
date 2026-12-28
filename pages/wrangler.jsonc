@@ -1,0 +1,13 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "youkong-2027",
+  "pages_build_output_dir": "../pages-dist",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "youkong-time-collect-db",
+      "database_id": "bdf8cc52-af86-43f8-9134-978875aeed50"
+    }
+  ]
+}

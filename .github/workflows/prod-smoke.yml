@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      PUBLIC_URL: https://youkong-time-collect.player1789.workers.dev
+      PUBLIC_URL: https://youkong-2027.pages.dev
       EDGE_PATH: /usr/bin/google-chrome
     steps:
       - uses: actions/checkout@v4

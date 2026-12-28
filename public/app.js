@@ -13,6 +13,10 @@ const POLL_INTERVAL_MS =
     ? runtimeConfig.pollMs
     : 3000;
 
+const PRODUCTION_ORIGIN = "https://youkong-2027.pages.dev/";
+const LEGACY_HOSTS = new Set(["youkong-2027.ophl.link"]);
+const IDENTITY_HANDOFF_PREFIX = "#continue=";
+
 const IDENTITY_KEY = "youkong.identity.v1";
 const DRAFT_KEY_PREFIX = "youkong.draft.v1.";
 const MAX_UNDO = 24;
@@ -121,6 +125,58 @@ function loadIdentity() {
     /* Corrupted identity is treated as absent. */
   }
   return null;
+}
+
+// Existing visitors have an identity token in localStorage on the old tunnel
+// origin. Browsers share localStorage only within one origin, so the legacy
+// page hands the token to the new HTTPS origin through the URL fragment (which
+// is never sent to a server) and the new page stores it locally before start.
+function adoptIdentityFromUrl() {
+  if (window.location.hostname !== "youkong-2027.pages.dev") return null;
+  const hash = window.location.hash || "";
+  if (!hash.startsWith(IDENTITY_HANDOFF_PREFIX)) return null;
+  let raw;
+  try {
+    raw = decodeURIComponent(hash.slice(IDENTITY_HANDOFF_PREFIX.length));
+  } catch {
+    return null;
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (
+    !parsed ||
+    typeof parsed.id !== "string" ||
+    typeof parsed.token !== "string" ||
+    typeof parsed.name !== "string" ||
+    parsed.id.length < 8 ||
+    parsed.token.length < 20
+  ) {
+    return null;
+  }
+  const identity = {
+    id: parsed.id,
+    token: parsed.token,
+    name: parsed.name,
+    ...(parsed.pending ? { pending: true } : {}),
+  };
+  writeStorage(IDENTITY_KEY, JSON.stringify(identity));
+  window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  return identity;
+}
+
+function redirectLegacyOrigin() {
+  if (!LEGACY_HOSTS.has(window.location.hostname)) return false;
+  const raw = readStorage(IDENTITY_KEY);
+  window.location.replace(
+    raw
+      ? `${PRODUCTION_ORIGIN}${IDENTITY_HANDOFF_PREFIX}${encodeURIComponent(raw)}`
+      : PRODUCTION_ORIGIN,
+  );
+  return true;
 }
 
 function persistIdentity() {
@@ -2256,6 +2312,7 @@ function boot(state) {
 }
 
 async function start() {
+  app.identity = adoptIdentityFromUrl() || app.identity;
   cacheElements();
   layoutBrushSection();
   initAmbientCursor();
@@ -2278,4 +2335,4 @@ async function start() {
   await attempt();
 }
 
-start();
+if (!redirectLegacyOrigin()) start();

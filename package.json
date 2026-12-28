@@ -10,6 +10,9 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
+    "build:pages": "node scripts/build-pages.mjs",
+    "deploy:worker": "wrangler deploy",
+    "deploy:pages": "node scripts/build-pages.mjs && cd pages && wrangler pages deploy --branch main",
     "test": "node tests/server.test.js",
     "test:ui": "node tests/ui-extra.mjs",
     "test:e2e": "node tests/e2e.mjs",

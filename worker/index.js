@@ -13,6 +13,7 @@ const MAX_ANONYMOUS_ATTEMPTS = 8;
 
 const DEFAULT_ALLOWED_ORIGINS = [
   "https://player1789.github.io",
+  "https://youkong-2027.pages.dev",
   "http://localhost:8787",
   "http://127.0.0.1:8787",
   "http://localhost:8788",

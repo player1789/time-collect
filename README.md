@@ -8,13 +8,19 @@
 
 ## 线上地址
 
-**当前 Worker 地址：<https://youkong-time-collect.player1789.workers.dev>**
+**固定 HTTPS 地址：<https://youkong-2027.pages.dev/>**
 
-- 页面、API 和数据库都在 Cloudflare 上，不需要这台电脑开机，也不依赖聊天会话。
-- **注意：`workers.dev` 域名在中国大陆可能被 DNS 污染，国内同学直接打开可能失败。正式分享前需要给 Worker 绑定一个自有域名。**
-- 绑定自定义域名的步骤：在 Cloudflare 控制台给账号添加一个域名，按提示把域名的 NS 交给 Cloudflare；等域名激活后，到 **Workers & Pages → youkong-time-collect → Settings → Domains & Routes → Add → Custom domain** 添加例如 `time.example.com` 即可。Worker 代码无需修改；页面和 API 同源，自动识别为托管模式并采用轮询同步。
+- 页面、API 和 D1 数据都在同一个 Cloudflare Pages 项目里，**不需要这台电脑开机，也不依赖聊天会话**。已在本机国内网络上直接实测打开。
+- Pages 使用高级模式：构建时把 `worker/index.js` 复制为输出目录里的 `_worker.js`；`/api/*` 由它处理，其余请求交回 Pages 的静态资源绑定 `env.ASSETS`。
+- Cloudflare 默认的 `workers.dev` 域名在国内有 DNS 污染，本项目的正式入口是 `*.pages.dev`，不要把 `workers.dev` 地址发给同学。
 
-页面和 API 都在同一个 Worker：`/` 返回静态页面，`/api/*` 由 Worker 处理，数据持久化在 D1。页面资源全部使用相对路径，可直接部署在根路径或子路径。
+### 旧链接与已有身份
+
+旧地址 `https://youkong-2027.ophl.link` 只作为**过渡入口**：PC 上的服务还在运行时，旧页面会读取访客原来的 `localStorage` 匿名身份，把身份令牌放在仅浏览器可见的 URL 片段里跳到 `youkong-2027.pages.dev`，新页面接住令牌后写入新域名的 `localStorage` 并立即从地址栏移除。这样原来选过 56 天的「匿名同学 7928」等旧访客仍能编辑自己的记录，而不是变成新用户。
+
+旧隧道停机不影响新地址；但已有旧身份的访客需要**从旧链接打开一次**才能自动把身份带到新域名（直接打开新域名会是新的访客）。如果旧链接已经打不开了，请直接分享新地址。
+
+页面和 API 同源：`/` 返回静态页面，`/api/*` 由 `_worker.js` 处理，数据持久化在 D1；页面资源全部使用相对路径。
 
 ## 它能做什么
 
@@ -43,13 +49,15 @@
 ## 技术结构
 
 - `public/`：纯静态前端（`index.html`、`app.js`、`styles.css`、`ambient.js`、`config.js`、字体）。`config.js` 在本地 Node 与远程 Cloudflare 上自动选择同步方式。
-- `worker/index.js`：Cloudflare Worker 后端，同时通过 `env.ASSETS` 提供静态页面。接口：`GET /api/state`、`GET /api/health`、`POST /api/join`、`PUT /api/me/availability`、`PATCH /api/me`、`DELETE /api/me`。
+- `worker/index.js`：API 源码；Pages 部署时由 `scripts/build-pages.mjs` 复制为 `_worker.js`。接口：`GET /api/state`、`GET /api/health`、`POST /api/join`、`PUT /api/me/availability`、`PATCH /api/me`、`DELETE /api/me`。
+- `scripts/build-pages.mjs`：把 `public/` 与 `_worker.js` 组装到 `pages-dist/`（构建产物不提交）。
 - `worker/schema.sql`：D1 表结构（`members` / `availability` / `meta`）。
 - `server.js`：本地和 Docker 可用的 Node HTTP 服务，使用 `node:sqlite`；接口语义与 Worker 一致，另支持 SSE `/api/events`。
-- `wrangler.jsonc`：Worker 名称、静态资源目录、`/api/*` 优先路由和 D1 绑定。
-- `tests/`：服务端、UI、端到端、公网冒烟测试；`.github/workflows/prod-smoke.yml` 会在 GitHub Actions 里对已部署的 Worker 跑跨浏览器和手机验收（只增删测试自己的临时用户）。
+- `pages/wrangler.jsonc`：正式 Pages 项目 `youkong-2027` 的构建目录、兼容日期与 D1 绑定。
+- `wrangler.jsonc`：可选的独立 Workers 部署配置（备用入口，不是正式链接）。
+- `tests/`：服务端、UI、端到端、公网冒烟测试；`.github/workflows/prod-smoke.yml` 会在 GitHub Actions 里对已部署的 Pages 跑跨浏览器和手机验收（只增删测试自己的临时用户）。
 
-### Cloudflare 部署
+### Cloudflare Pages 部署
 
 前置：Node.js ≥ 24、一个 Cloudflare 免费账号、Wrangler（已在 devDependencies 中）。
 
@@ -57,14 +65,17 @@
 npm ci
 npx wrangler login
 npx wrangler d1 create youkong-time-collect-db
-# 把返回的 database_id 填进 wrangler.jsonc
+# 把返回的 database_id 填进 pages/wrangler.jsonc（可选：wrangler.jsonc 也用同一个）
 npx wrangler d1 execute youkong-time-collect-db --remote --file=worker/schema.sql
-npx wrangler deploy
+cd pages
+npx wrangler pages project create youkong-2027 --production-branch main --compatibility-date 2026-12-01
+cd ..
+npm run deploy:pages
 ```
 
-部署输出会给出 `https://youkong-time-collect.<子域>.workers.dev`。要给国内同学直接访问，请按上一节绑定一个自有域名。
+`npm run deploy:pages` 会先组装 `pages-dist/`，再用 `pages/wrangler.jsonc` 直接上传到 Cloudflare Pages；项目名与配置里的 `name` 要一致，正式地址是 `https://youkong-2027.pages.dev/`。同步 GitHub 仓库不会自动部署线上，它只触发 GitHub Actions 的冒烟验收（即推送代码后还需执行一次 `npm run deploy:pages`）。如需自定义域名，可在 Pages 项目设置里绑定，前端无需改动。
 
-> 免费额度提示：Workers 免费计划每天 10 万次请求。托管模式每次轮询约 8 秒，只在标签页可见时请求；46 个活跃标签页每小时约 2 万次请求。活动期间够用，长期挂很多标签页则可能碰到免费额度上限。
+> 免费额度提示：Pages Functions 免费计划每天约 10 万次请求。托管模式每次轮询约 8 秒，只在标签页可见时请求；46 个活跃标签页每小时约 2 万次请求。活动期间够用，长期挂很多标签页则可能碰到免费额度上限。
 
 ### 本地运行（Node + SQLite）
 
@@ -76,7 +87,7 @@ npm start
 
 打开 <http://localhost:4173>。本机直连使用 SSE 实时同步；数据默认写在 `data/youkong.sqlite`，可用环境变量 `DATABASE_PATH` 修改，**不要误提交或删除真实数据**。
 
-### 本地验证 Worker
+### 本地验证独立 Worker（备选，线上不需要）
 
 ```powershell
 npx wrangler d1 execute youkong-time-collect-db --local --file=worker/schema.sql --persist-to .wrangler-test-state-assets
@@ -121,9 +132,11 @@ npx wrangler d1 export youkong-time-collect-db --remote --output backup.sql
 ```
 time-collect/
 ├─ public/                 静态页面与资源（相对路径）
-├─ worker/index.js         Worker API
+├─ worker/index.js         API 源码（部署为 Pages 的 _worker.js）
 ├─ worker/schema.sql       D1 表结构
-├─ wrangler.jsonc          Workers + D1 + Static Assets 配置
+├─ scripts/build-pages.mjs Pages 构建脚本
+├─ pages/wrangler.jsonc    Pages 项目与 D1 绑定配置
+├─ wrangler.jsonc          可选独立 Workers 配置
 ├─ server.js               Node 本地/Docker 服务
 ├─ tests/                  测试
 ├─ .github/workflows/      生产环境冒烟验收
@@ -133,6 +146,6 @@ time-collect/
 
 ## 已知限制
 
-- `workers.dev` 域名在中国大陆可能无法直连；正式分发请绑自定义域名或使用另一条稳定的 HTTPS 入口。
-- 托管模式是 8 秒轮询，不是即时 WebSocket；本地 Node 模式仍是 SSE 实时推送。
+- 正式域名使用 `pages.dev`；Cloudflare 默认的 `workers.dev` 地址在中国大陆有 DNS 污染，不要作为分享链接。
+- 托管在 Pages/Workers 时是 8 秒轮询，不是即时 WebSocket；本地 Node 模式仍是 SSE 实时推送。
 - 页面数据公开可见：这是匿名参与的共享日历，请不要填手机号、住址等隐私信息。

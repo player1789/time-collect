@@ -1,14 +1,11 @@
 node_modules/
 .npm-cache/
-.wrangler/
-.wrangler-test-state/
-.wrangler-test-state-assets/
-.tmp/
-.tools/
 artifacts/
 data/*
 !data/.gitkeep
 *.log
 .DS_Store
 Thumbs.db
-
+.tools/
+pages-dist/
+.wrangler*/
