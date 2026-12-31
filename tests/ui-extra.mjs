@@ -98,6 +98,8 @@ try {
   await waitLive(pageA);
   await join(pageA, "阿青");
   await waitSaved(pageA);
+  assert.equal(await pageA.locator("#nav-count").textContent(), "0", "只加入但没选日期不应计入参与人数");
+  assert.equal(await pageA.locator("#orbit-count").textContent(), "0");
 
   /* Keyboard date + brush controls */
   await pageA.locator('.brush[data-level="2"]').focus();
@@ -127,6 +129,11 @@ try {
   assert.equal(current["2027-01-10"], 2);
   assert.equal(await pageA.locator("#my-days").textContent(), "1");
   await waitSaved(pageA);
+  await pageA.waitForFunction(
+    () => document.querySelector("#nav-count")?.textContent === "1" && document.querySelector("#orbit-count")?.textContent === "1",
+    null,
+    { timeout: 4000 },
+  );
   results.keyboard = "brush radio arrows, Enter selection, and Enter-to-toggle-off work";
 
   /* Rename dialog */
@@ -282,7 +289,7 @@ try {
   await pageA.waitForFunction(() => !document.querySelector("#join-panel").hidden, null, {
     timeout: 6000,
   });
-  await pageA.waitForFunction(() => document.querySelector("#nav-count")?.textContent === "1");
+  await pageA.waitForFunction(() => document.querySelector("#nav-count")?.textContent === "0");
   assert.equal((await levels(pageA)).constructor, Object);
   assert.deepEqual(await levels(pageA), {});
   const afterLeaveState = await (await fetch(`${base}/api/state`)).json();
@@ -290,7 +297,7 @@ try {
   results.leave = "double-confirm leave cleared dates and made room";
 
   /* The previously blocked third visitor can now join. */
-  await pageC.waitForFunction(() => document.querySelector("#nav-count")?.textContent === "1");
+  await pageC.waitForFunction(() => document.querySelector("#nav-count")?.textContent === "0");
   await pageC.locator("#join-submit").click();
   await pageC.waitForFunction(() => !document.querySelector("#member-panel").hidden, null, {
     timeout: 6000,

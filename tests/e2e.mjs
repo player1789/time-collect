@@ -198,6 +198,8 @@ try {
   await join(pageA, "林夏");
   await waitForSaved(pageA);
   assert.equal(await pageA.locator("#member-name").textContent(), "林夏");
+  assert.equal(await pageA.locator("#nav-count").textContent(), "0", "只加入但没选日期不应计入参与人数");
+  assert.equal(await pageA.locator("#orbit-count").textContent(), "0");
   results.join = "passwordless join works";
 
   await scrollToSection(pageA, "#select", 72);
@@ -217,6 +219,11 @@ try {
   assert.ok(Object.values(current).every((level) => level === 1));
   assert.equal(await pageA.locator("#my-days").textContent(), "5");
   await waitForSaved(pageA);
+  await pageA.waitForFunction(
+    () => document.querySelector("#nav-count")?.textContent === "1" && document.querySelector("#orbit-count")?.textContent === "1",
+    null,
+    { timeout: 4000 },
+  );
   assert.equal(await pageA.locator("#detail-day").textContent(), "01.05");
   assert.equal(await pageA.locator("#detail-total").textContent(), "1");
   results.certainDrag = "Jan 5–9 selected as certain, autosaved";
@@ -270,9 +277,19 @@ try {
   await pageA.locator("#clear-selection").click();
   assert.equal(await pageA.locator("#my-days").textContent(), "0");
   await waitForSaved(pageA);
+  await pageA.waitForFunction(
+    () => document.querySelector("#nav-count")?.textContent === "0" && document.querySelector("#orbit-count")?.textContent === "0",
+    null,
+    { timeout: 4000 },
+  );
   await pageA.locator("#undo-button").click();
   assert.equal(await pageA.locator("#my-days").textContent(), "12");
   await waitForSaved(pageA);
+  await pageA.waitForFunction(
+    () => document.querySelector("#nav-count")?.textContent === "1" && document.querySelector("#orbit-count")?.textContent === "1",
+    null,
+    { timeout: 4000 },
+  );
 
   await pageA.reload({ waitUntil: "networkidle" });
   await waitForLive(pageA);
@@ -295,6 +312,8 @@ try {
   await waitForLive(pageB);
   await join(pageB, "周舟");
   await waitForSaved(pageB);
+  assert.equal(await pageB.locator("#nav-count").textContent(), "1", "新加入但未选日期的账号不应被计入参与人数");
+  assert.equal(await pageB.locator("#orbit-count").textContent(), "1");
   await scrollToSection(pageB, "#select", 72);
   await pageB.locator('.brush[data-level="2"]').click();
   await dragDays(pageB, "2027-01-04", "2027-01-08");

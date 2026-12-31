@@ -1936,7 +1936,11 @@ function handleChartResize() {
 function updatePresence() {
   const state = app.serverState;
   if (!state) return;
-  const participants = state.participants.length;
+  // 参与人数只统计至少选过一天（任意把握程度）的人；
+  // 只加入但尚未选择日期、或清空了全部日期的账号不计入。
+  const participants = state.participants.filter(
+    (participant) => Object.keys(participant.availability || {}).length > 0,
+  ).length;
   animateNumber(els.navCount, participants);
   animateNumber(els.orbitCount, participants);
   els.navTotal.textContent = String(state.maxParticipants);
